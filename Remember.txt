@@ -1,0 +1,9 @@
+Add in AdminDashBoard ->  Capacity Field, Price Field -->> Done
+                      ->  Rename Vehile Id -> registration_no -->> Done
+                      ->  remove Maintence from options -->> Done
+Add "Role" Section in Front End Sign Up Section   ->>> Done
+
+Edit Manage Vehicle Section Add Button to Change Status to "on Route"
+
+
+Securtiy Issue -> id fetch nhi krna middleware se lena hai sab mai....

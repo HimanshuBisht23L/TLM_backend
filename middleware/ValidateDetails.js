@@ -16,7 +16,7 @@ export const ValidateLoginDetails = (req, res, next) => {
 };
 
 export const ValidateRegisterDetails = (req, res, next) => {
-    const { name, email, phone, password, role } = req.body;
+    const { name, email, phone, password, role } = req.body;      
     if (!name || !email || !phone || !password || !role) {
         return res.json({ success: false, message: "All fields are required" });
     }
