@@ -7,7 +7,7 @@ import cookieParser from "cookie-parser";
 import { LoginUser, RegisterUser, LogoutUser } from './controller/Login_Register.js';
 import { ValidateLoginDetails, ValidateRegisterDetails } from './middleware/ValidateDetails.js';
 import { ShowAvailableServices, ShowBookingServices, BookingVehicle, ShowInTransitBookings, UserSetting } from './controller/UserServices/UserServices.js';
-import { AddService, ChangeBookingStatus, BookedUserManagement, ManageVehicle, AdminSetting } from './controller/AdminServices/AdminServices.js';
+import { DeleteService, AddService, ChangeBookingStatus, BookedUserManagement, ManageVehicle, AdminSetting } from './controller/AdminServices/AdminServices.js';
 import { UserAuth } from './middleware/UserAuth.js';
 import { UserDetails } from './controller/FetchUserDetails.js';
 import { isAuthenticated } from './controller/isAuthenticated.js';
@@ -70,6 +70,7 @@ app.post('/user/InTransit_vehicles', ShowInTransitBookings);
 app.post('/admin/Admin_Setting', AdminSetting);
 app.post('/admin/ManageVehicle', ManageVehicle);
 app.post('/admin/addservice', AddService);
+app.post('/admin/delete_vehicle', DeleteService);
 app.post('/admin/ManageUsers', BookedUserManagement);
 app.post('/admin/change_booking_status', ChangeBookingStatus);
 

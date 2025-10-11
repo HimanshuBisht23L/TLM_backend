@@ -65,30 +65,78 @@ export const ManageVehicle = async (req, res) => {
 
 // Adding Vehicle
 export const AddService = async (req, res) => {
-    const { uid, vehicle_type, registration_no, capacity, src, dest, departure_time, price, description, availability } = req.body;
+    const { uid, vehicle_type, registration_no, capacity, src, dest, departure_time, price, description, availability, update } = req.body;
 
-    if (!uid || !vehicle_type || !registration_no || !capacity || !src || !dest || !departure_time || !price || !availability) {
+    if (!uid || !vehicle_type || !registration_no || !capacity || !src || !dest || !departure_time || !price) {
         return res.json({ success: false, message: "All fields are required" });
     }
 
     try {
 
-        const isExisit = await pool.query('SELECT count(*) FROM vehicles WHERE admin_id = $1', [uid]);
-        const count = parseInt(isExisit.rows[0].count, 10);
-        if (count > 0) {
-            return res.json({ success: false, message: "one service already present" })
+        if (update) {
+            await pool.query(`UPDATE vehicles SET
+                            vehicle_type = $1,
+                            registration_no = $2,
+                            capacity = $3,
+                            src = $4,
+                            dest = $5,
+                            departure_time = $6,
+                            price = $7,
+                            description = $8,
+                            availability = $9
+                            WHERE admin_id = $10`,
+                [vehicle_type, registration_no, capacity, src, dest, departure_time, price, description, availability, uid]
+            );
+
+            return res.json({ success: true, message: "Service updated successfully" })
         }
+        else {
 
-        const result = await pool.query('INSERT INTO vehicles (admin_id, vehicle_type, registration_no, capacity, src, dest, departure_time, availability, price, description) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [uid, vehicle_type, registration_no, capacity, src, dest, departure_time, availability, price, description]);
+            const isExisit = await pool.query('SELECT count(*) FROM vehicles WHERE admin_id = $1', [uid]);
+            const count = parseInt(isExisit.rows[0].count, 10);
+            if (count > 0) {
+                return res.json({ success: false, message: "one service already present" })
+            }
 
-        if (!result) {
-            return res.json({ success: false, message: "Could not add service" })
+            const result = await pool.query(`INSERT INTO vehicles 
+                (admin_id, vehicle_type, registration_no, capacity, src, dest, departure_time, availability, price, description) VALUES
+                 ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+                [uid, vehicle_type, registration_no, capacity, src, dest, departure_time, availability, price, description]);
+
+            if (!result) {
+                return res.json({ success: false, message: "Could not add service" })
+            }
+
+            return res.json({ success: true, message: "Service Added Successfully" })
         }
-
-        return res.json({ success: true, message: "Service Added Successfully" })
 
     } catch (error) {
         return res.json({ success: false, message: "Could not add service" })
+    }
+}
+
+// Deleting Vehicle
+export const DeleteService = async (req, res) => {
+    const { id } = req.body;
+
+    if (!id) {
+        return res.json({ success: false, message: "some error occured no id reached to server" });
+    }
+
+    try {
+
+        const rowcount = await pool.query(`DELETE FROM vehicles WHERE id = $1`, [id]);
+
+        if (rowcount === 0) {
+            return res.json({ success: false, message: "Service not deleted successfully" })
+        }
+        else {
+            return res.json({ success: true, message: "Service deleted successfully" })
+        }
+
+
+    } catch (error) {
+        return res.json({ success: false, message: "Could not delete service" })
     }
 }
 

@@ -123,7 +123,6 @@ export const BookingVehicle = async (req, res) => {
 }
 
 
-
 // Get All Booked vehicles which are in-transit currently to show live track
 export const ShowInTransitBookings = async (req, res) => {
 
