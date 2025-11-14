@@ -1,7 +1,4 @@
 import pool from "../../db.js";
-// import { io } from "../server.js";
-
-
 
 // Update User Settings
 export const UserSetting = async (req, res) => {
@@ -64,6 +61,13 @@ export const ShowAvailableServices = async (req, res) => {
             return res.json({ success: true, services: [], message: "No services available" });
         }
 
+
+        const namesQuery = `SELECT name FROM users WHERE id = $1`;
+        for (let Service of result.rows) {
+            const nameresult = await pool.query(namesQuery, [Service.admin_id]);
+            Service.Admin_name = nameresult.rows[0].name;
+        }
+
         return res.json({ success: true, services: result.rows, message: "Available services fetched" });
     } catch (error) {
         console.error(error);
@@ -81,7 +85,14 @@ export const ShowBookingServices = async (req, res) => {
             return res.json({ success: true, message: "No services available" })
         }
 
-        console.log(services.rows);
+        for (let service of services.rows) {
+            const vehicleDetails = await pool.query(`SELECT vehicle_id FROM bookings WHERE id = $1`, [service.id]);
+            const vehicleId = vehicleDetails.rows[0].vehicle_id;
+            const Admin_ID = await pool.query(`SELECT admin_id, vehicle_type FROM vehicles WHERE id = $1`, [vehicleId]);
+            const AdminName = await pool.query(`SELECT name FROM users WHERE id = $1`, [Admin_ID.rows[0].admin_id]);
+            service.Admin_Name = AdminName.rows[0].name;
+            service.vehicle_type = Admin_ID.rows[0].vehicle_type;
+        }
 
         return res.json({ success: true, services: services.rows, message: "All Bookings Data Fetched" })
 
@@ -102,9 +113,7 @@ export const BookingVehicle = async (req, res) => {
             return res.json({ success: true, message: "No services available" })
         }
 
-        console.log(services.rows);
         let available_weight = parseInt(services.rows[0].capacity);
-        // console.log(available_weight)
         if (weight <= available_weight) {
             available_weight = available_weight - weight;
             await pool.query("UPDATE vehicles SET capacity = $1 WHERE id = $2", [available_weight, vid]);
@@ -122,6 +131,30 @@ export const BookingVehicle = async (req, res) => {
     }
 }
 
+// user booking actions
+export const BookingActions = async (req, res) => {
+
+    const { bid, uid, vid, weight, action } = req.body;
+
+    if (!bid || !uid || !vid || !weight) {
+        return res.status(400).json({ success: false, message: 'Provide Full Details' });
+    }
+
+    try {
+
+        if (action === 'Cancel') {
+            const isdeleted = await pool.query("DELETE FROM bookings WHERE id = $1", [bid]);
+            if (isdeleted.rowCount === 0) {
+                return res.json({ success: true, message: "No services available" })
+            }
+            await pool.query(`UPDATE vehicles SET capacity = capacity + ${weight} WHERE id = $1`, [vid]);
+            return res.json({ success: true, message: "Booked Vehicle Action Completed Successfully" })
+        }
+    } catch (error) {
+        return res.json({ success: false, message: "Could not change booked services actions" })
+    }
+}
+
 
 // Get All Booked vehicles which are in-transit currently to show live track
 export const ShowInTransitBookings = async (req, res) => {
@@ -134,7 +167,13 @@ export const ShowInTransitBookings = async (req, res) => {
             return res.json({ success: true, message: "No services available" })
         }
 
-        console.log(services.rows);
+        for (let service of services.rows) {
+            const vehicleDetails = await pool.query(`SELECT vehicle_id FROM bookings WHERE id = $1`, [service.id]);
+            const Admin_ID = await pool.query(`SELECT admin_id, vehicle_type FROM vehicles WHERE id = $1`, [vehicleDetails.rows[0].vehicle_id]);
+            const AdminName = await pool.query(`SELECT name FROM users WHERE id = $1`, [Admin_ID.rows[0].admin_id]);
+            service.Admin_Name = AdminName.rows[0].name;
+            service.vehicle_type = Admin_ID.rows[0].vehicle_type;
+        }
 
         return res.json({ success: true, services: services.rows, message: "All Bookings Data Fetched To Check Live Tracking" })
 
@@ -144,104 +183,25 @@ export const ShowInTransitBookings = async (req, res) => {
 }
 
 // // Get Current Location for user's active (in_transit) bookings
-// export const CurrentLocationChecking = async (req, res) => {
-//     const { id, email } = req.body;
+export const CurrentLocation = async (req, res) => {
+    const { bid } = req.body;
 
-//     if (!id || !email) {
-//         return res.json({ success: false, message: "Invalid Credentials" });
-//     }
+    if (!bid) {
+        return res.json({ success: false, message: "Invalid Credentials" });
+    }
 
+    try {
 
-//     try {
-//         // Find all active bookings of user
-//         const bookings = await pool.query("SELECT id, vehicle_id, pickup_address, dropoff_address, status FROM bookings WHERE user_id = $1 AND status = 'in_transit'", [id]);
+        const LocationData = await pool.query('SELECT * FROM tracking WHERE booking_id = $1 ORDER BY recorded_at DESC LIMIT 1', [bid]);
 
-//         if (bookings.rowCount === 0) {
-//             return res.json({ success: true, message: "No active bookings in transit" });
-//         }
+        if (LocationData.rowCount <= 0) {
+            return res.json({ success: false, message: "No current location" });
+        }
 
-//         // each booking, fetch the latest location
-//         const results = [];
-//         for (const booking of bookings.rows) {
-//             const latestPoint = await pool.query(
-//                 `SELECT lat, lng, city, recorded_at
-//                  FROM tracking
-//                  WHERE booking_id = $1
-//                  ORDER BY recorded_at DESC
-//                  LIMIT 1`,
-//                 [booking.id]
-//             );
+        return res.json({ success: true, LiveLocation: LocationData.rows, message: "Live Location Send Successfully" });
 
-//             results.push({
-//                 booking_id: booking.id,
-//                 vehicle_id: booking.vehicle_id,
-//                 src: booking.pickup_address,
-//                 dest: booking.dropoff_address,
-//                 status: booking.status,
-//                 current_location: latestPoint.rows[0] || null
-//             });
-//         }
-
-//         return res.json({
-//             success: true,
-//             services: results,
-//             message: "Current location fetched successfully"
-//         });
-
-//     } catch (error) {
-//         console.error(error);
-//         return res.json({ success: false, message: "Error fetching current location" });
-//     }
-// };
-
-
-// // Update Location
-// export const UpdateRouteLocation = async (req, res) => {
-//     const { booking_id, lat, lng, city } = req.body;
-
-
-//     //////////////////////////////////////// SOCKET.IO REQUEST /////////////////////////////////
-//     io.on('connection', (socket) => {
-//         console.log("Newuser Connected : ", socket.id);
-//         socket.on()
-//     })
-
-
-
-//     if (!booking_id || !lat || !lng) {
-//         return res.status(400).json({ success: false, message: "Invalid data" });
-//     }
-
-//     try {
-//         await pool.query(
-//             "INSERT INTO tracking (booking_id, lat, lng, city) VALUES ($1,$2,$3,$4)",
-//             [booking_id, lat, lng, city || null]
-//         );
-
-//         return res.json({ success: true, message: "Location updated" });
-//     } catch (error) {
-//         return res.json({ success: false, message: "Error updating location" });
-//     }
-// };
-
-
-// // Tracking Vehicles
-// export const GetRouteTracking = async (req, res) => {
-//     const { booking_id } = req.body;
-
-//     try {
-//         const points = await pool.query(
-//             "SELECT lat, lng, city, recorded_at FROM tracking WHERE booking_id = $1 ORDER BY recorded_at ASC",
-//             [booking_id]
-//         );
-
-//         if (points.rowCount === 0) {
-//             return res.json({ success: true, message: "No tracking data available" });
-//         }
-
-//         return res.json({ success: true, route: points.rows, message: "Route tracking data fetched" });
-//     } catch (error) {
-//         return res.json({ success: false, message: "Error fetching tracking data" });
-//     }
-// };
-
+    } catch (error) {
+        console.error(error);
+        return res.json({ success: false, message: "Error fetching current location" });
+    }
+};

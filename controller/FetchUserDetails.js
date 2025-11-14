@@ -15,7 +15,7 @@ export const UserDetails = async (req, res) => {
             email: email,
             role: role,
             password: password,
-            number : number
+            number: number
         }
 
         if (role == 'user') {
@@ -35,7 +35,7 @@ export const UserDetails = async (req, res) => {
                 `SELECT COUNT(*) 
                 FROM bookings 
                 WHERE vehicle_id IN (
-                    SELECT id FROM vehicles WHERE admin_id = $1
+                    SELECT id FROM vehicles WHERE admin_id = $1 and status IN ('pending', 'in_transit', 'accepted')
                 )`,
                 [id]
             );

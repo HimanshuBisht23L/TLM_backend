@@ -1,6 +1,5 @@
 import pool from '../../db.js'
 
-
 // Update Admin Settings
 export const AdminSetting = async (req, res) => {
 
@@ -52,8 +51,6 @@ export const ManageVehicle = async (req, res) => {
         if (services.rowCount === 0) {
             return res.json({ success: true, services: [], message: "No services Added" })
         }
-
-        console.log(services.rows);
 
         return res.json({ success: true, services: services.rows, message: "All Admin Services Fetched" })
 
@@ -158,6 +155,12 @@ export const ChangeBookingStatus = async (req, res) => {
                 ["cancelled", b_id]
             );
 
+            const detail = await pool.query(`SELECT vehicle_id, weight FROM bookings WHERE id = $1`, [b_id]);
+            const wt = parseInt(detail.rows[0].weight);
+            const vid = detail.rows[0].vehicle_id;
+
+            await pool.query(`UPDATE vehicles SET capacity = capacity + $1 WHERE id = $2`, [wt, vid]);
+
             return res.json({ success: true, message: "booked user State cancelled successfully" });
         }
         else if (action === "start") {
@@ -222,3 +225,4 @@ export const BookedUserManagement = async (req, res) => {
     }
 
 }
+
